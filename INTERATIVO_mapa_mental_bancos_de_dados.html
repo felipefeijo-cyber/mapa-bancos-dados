@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Mental — Bancos de Dados & Integrações</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0e12;
+    --bg2: #13151c;
+    --bg3: #1a1d27;
+    --surface: #1e2130;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.15);
+    --text: #e8eaf0;
+    --text-muted: #7e84a3;
+    --text-dim: #454a6b;
+
+    --purple: #7c6fe0;
+    --purple-light: #a89be8;
+    --purple-dim: rgba(124,111,224,0.12);
+    --green: #2eb87a;
+    --green-light: #5dcca0;
+    --green-dim: rgba(46,184,122,0.12);
+    --amber: #e8a838;
+    --amber-light: #f0c068;
+    --amber-dim: rgba(232,168,56,0.12);
+    --blue: #3b8fe0;
+    --blue-light: #72b4f0;
+    --blue-dim: rgba(59,143,224,0.12);
+    --coral: #e05050;
+    --coral-light: #f08080;
+    --coral-dim: rgba(224,80,80,0.12);
+    --teal: #2ab5c8;
+    --teal-light: #60d0e0;
+    --teal-dim: rgba(42,181,200,0.12);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 28px 40px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .header-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding-top: 4px;
+  }
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .leg-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── LAYOUT ── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 0;
+    height: calc(100vh - 89px);
+  }
+
+  /* ── SVG CANVAS ── */
+  .canvas-wrap {
+    overflow: auto;
+    padding: 24px;
+    background: var(--bg);
+  }
+  #mindmap {
+    display: block;
+    min-width: 860px;
+    width: 100%;
+    cursor: default;
+  }
+
+  .node-cat { cursor: pointer; }
+  .node-cat:hover .cat-rect { filter: brightness(1.15); }
+  .node-leaf { cursor: pointer; }
+  .node-leaf:hover .leaf-rect { filter: brightness(1.2); }
+  .node-leaf.active .leaf-rect { stroke-width: 1.8 !important; }
+  .node-cat.active .cat-rect { filter: brightness(1.25); }
+
+  /* ── DETAIL PANEL ── */
+  .panel {
+    border-left: 1px solid var(--border);
+    background: var(--bg2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 12px;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-align: center;
+    padding: 40px;
+  }
+  .panel-empty svg { opacity: 0.2; }
+  .panel-content {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+  }
+  .panel-content.visible { display: flex; }
+
+  .panel-header {
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--bg2);
+    z-index: 2;
+  }
+  .panel-cat-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.2px;
+    line-height: 1.3;
+  }
+  .panel-body { padding: 20px 24px; flex: 1; }
+  .panel-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.75;
+    margin-bottom: 20px;
+  }
+  .panel-desc strong { color: var(--text); font-weight: 500; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+  .tag {
+    padding: 4px 11px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.1s;
+    user-select: none;
+  }
+  .tag:hover { border-color: var(--border-hover); color: var(--text); transform: translateY(-1px); }
+  .tag.tag-active { color: var(--tag-color, #e8eaf0); background: var(--tag-bg, rgba(255,255,255,0.08)); border-color: var(--tag-color, #888); }
+
+  /* ── TOOL CARD ── */
+  #tool-card-wrap { margin-bottom: 8px; }
+  .tool-card {
+    padding: 13px 16px;
+    border-radius: 10px;
+    background: var(--bg3);
+    border-left: 3px solid var(--tag-color, #888);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.16s ease;
+    position: relative;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .tool-card-close {
+    position: absolute;
+    top: 9px; right: 11px;
+    background: none; border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 5px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .tool-card-close:hover { color: var(--text-muted); }
+  .tool-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 7px;
+    padding-right: 24px;
+  }
+  .tool-card-icon { font-size: 17px; line-height: 1; flex-shrink: 0; }
+  .tool-card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+  }
+  .tool-card-type {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tool-card-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+  .tool-card-desc strong { color: var(--text); font-weight: 500; }
+
+  .use-cases { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .use-case {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    align-items: flex-start;
+  }
+  .use-case-icon {
+    width: 18px; height: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    opacity: 0.7;
+  }
+
+  .panel-footer {
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── TOOLTIP ── */
+  #tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+  #tooltip.show { opacity: 1; }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: auto 340px; height: auto; }
+    .panel { border-left: none; border-top: 1px solid var(--border); }
+    header { padding: 20px 20px 16px; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="header-title">Bancos de Dados &amp; Integrações</div>
+    <div class="header-sub">Mapa interativo — clique nos nós para explorar e nas tags de integração para ver detalhes</div>
+  </div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#7c6fe0"></div> Relacional</div>
+    <div class="leg"><div class="leg-dot" style="background:#2eb87a"></div> NoSQL</div>
+    <div class="leg"><div class="leg-dot" style="background:#e8a838"></div> Data Warehouse</div>
+    <div class="leg"><div class="leg-dot" style="background:#7c6fe0;opacity:.6"></div> Cache</div>
+    <div class="leg"><div class="leg-dot" style="background:#e05050"></div> Grafos</div>
+    <div class="leg"><div class="leg-dot" style="background:#3b8fe0"></div> Busca</div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="canvas-wrap">
+    <svg id="mindmap" viewBox="0 0 880 740" role="img" aria-label="Mapa mental de bancos de dados">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1.5L8 5L2 8.5" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- ── SPOKES (categoria → centro) ── -->
+      <line x1="440" y1="370" x2="248" y2="230" stroke="#7c6fe0" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+      <line x1="440" y1="370" x2="653" y2="230" stroke="#2eb87a" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+      <line x1="440" y1="370" x2="248" y2="500" stroke="#e8a838" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+      <line x1="440" y1="370" x2="648" y2="500" stroke="#7c6fe0" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+      <line x1="440" y1="370" x2="440" y2="615" stroke="#e05050" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+      <line x1="440" y1="370" x2="440" y2="120" stroke="#3b8fe0" stroke-width="1" stroke-opacity="0.3" marker-end="url(#arr)"/>
+
+      <!-- ── BRANCHES (categoria → filhos) ── -->
+      <!-- Relacional -->
+      <line x1="248" y1="230" x2="90" y2="148" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="230" x2="90" y2="218" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="230" x2="90" y2="290" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="230" x2="200" y2="355" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <!-- NoSQL -->
+      <line x1="653" y1="230" x2="786" y2="148" stroke="#2eb87a" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="653" y1="230" x2="786" y2="218" stroke="#2eb87a" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="653" y1="230" x2="786" y2="290" stroke="#2eb87a" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="653" y1="230" x2="692" y2="360" stroke="#2eb87a" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <!-- DW -->
+      <line x1="248" y1="500" x2="90" y2="428" stroke="#e8a838" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="500" x2="90" y2="498" stroke="#e8a838" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="500" x2="90" y2="568" stroke="#e8a838" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="248" y1="500" x2="188" y2="625" stroke="#e8a838" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <!-- Cache -->
+      <line x1="648" y1="500" x2="786" y2="428" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="648" y1="500" x2="786" y2="498" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="648" y1="500" x2="786" y2="568" stroke="#7c6fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <!-- Grafo -->
+      <line x1="440" y1="615" x2="320" y2="700" stroke="#e05050" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="440" y1="615" x2="440" y2="714" stroke="#e05050" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="440" y1="615" x2="560" y2="700" stroke="#e05050" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <!-- Busca -->
+      <line x1="440" y1="120" x2="318" y2="50" stroke="#3b8fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="440" y1="120" x2="440" y2="34" stroke="#3b8fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+      <line x1="440" y1="120" x2="562" y2="50" stroke="#3b8fe0" stroke-width="0.7" stroke-opacity="0.2" stroke-dasharray="4 3"/>
+
+      <!-- ── CENTRO ── -->
+      <g class="node-cat" id="node-centro" onclick="show('centro')">
+        <circle cx="440" cy="370" r="52" fill="#1a1d27" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" class="cat-rect"/>
+        <circle cx="440" cy="370" r="46" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="12" font-weight="600" fill="#e8eaf0" text-anchor="middle" x="440" y="365">Bancos de</text>
+        <text font-family="'Space Grotesk',sans-serif" font-size="12" font-weight="600" fill="#e8eaf0" text-anchor="middle" x="440" y="381">Dados</text>
+      </g>
+
+      <!-- ── CATEGORIAS ── -->
+      <!-- Relacional -->
+      <g class="node-cat" id="node-relacional" onclick="show('relacional')">
+        <rect class="cat-rect" x="143" y="204" width="210" height="52" rx="10" fill="#1a1826" stroke="#7c6fe0" stroke-width="1.2" stroke-opacity="0.6"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#a89be8" text-anchor="middle" x="248" y="227">Relacional (SQL)</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#7c6fe0" text-anchor="middle" x="248" y="245">PostgreSQL · MySQL · Oracle · SQL Server</text>
+      </g>
+      <!-- NoSQL -->
+      <g class="node-cat" id="node-nosql" onclick="show('nosql')">
+        <rect class="cat-rect" x="548" y="204" width="210" height="52" rx="10" fill="#121f18" stroke="#2eb87a" stroke-width="1.2" stroke-opacity="0.6"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#5dcca0" text-anchor="middle" x="653" y="227">NoSQL / Documento</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#2eb87a" text-anchor="middle" x="653" y="245">Mongo · Dynamo · Cassandra · Firestore</text>
+      </g>
+      <!-- DW -->
+      <g class="node-cat" id="node-dw" onclick="show('dw')">
+        <rect class="cat-rect" x="138" y="474" width="220" height="52" rx="10" fill="#1e1a0e" stroke="#e8a838" stroke-width="1.2" stroke-opacity="0.6"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#f0c068" text-anchor="middle" x="248" y="497">Data Warehouse</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#e8a838" text-anchor="middle" x="248" y="515">Snowflake · BigQuery · Redshift · Databricks</text>
+      </g>
+      <!-- Cache -->
+      <g class="node-cat" id="node-cache" onclick="show('cache')">
+        <rect class="cat-rect" x="544" y="474" width="210" height="52" rx="10" fill="#16142a" stroke="#7c6fe0" stroke-width="1.2" stroke-opacity="0.5"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#a89be8" text-anchor="middle" x="649" y="497">Cache / In-memory</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#7c6fe0" text-anchor="middle" x="649" y="515">Redis · Memcached · DragonflyDB</text>
+      </g>
+      <!-- Grafo -->
+      <g class="node-cat" id="node-grafo" onclick="show('grafo')">
+        <rect class="cat-rect" x="358" y="590" width="166" height="52" rx="10" fill="#1f1010" stroke="#e05050" stroke-width="1.2" stroke-opacity="0.6"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#f08080" text-anchor="middle" x="441" y="613">Banco de Grafos</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#e05050" text-anchor="middle" x="441" y="631">Neo4j · CosmosDB · TigerGraph</text>
+      </g>
+      <!-- Busca -->
+      <g class="node-cat" id="node-search" onclick="show('search')">
+        <rect class="cat-rect" x="358" y="94" width="166" height="52" rx="10" fill="#0e1622" stroke="#3b8fe0" stroke-width="1.2" stroke-opacity="0.6"/>
+        <text font-family="'Space Grotesk',sans-serif" font-size="13" font-weight="600" fill="#72b4f0" text-anchor="middle" x="441" y="117">Busca / Full-text</text>
+        <text font-family="'Inter',sans-serif" font-size="10" fill="#3b8fe0" text-anchor="middle" x="441" y="135">Elasticsearch · OpenSearch · Solr</text>
+      </g>
+
+      <!-- ── FILHOS RELACIONAL ── -->
+      <g class="node-leaf" id="node-postgresql" onclick="show('postgresql')">
+        <rect class="leaf-rect" x="20" y="129" width="120" height="34" rx="7" fill="#1a1826" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="80" y="150">PostgreSQL</text>
+      </g>
+      <g class="node-leaf" id="node-mysql" onclick="show('mysql')">
+        <rect class="leaf-rect" x="20" y="199" width="120" height="34" rx="7" fill="#1a1826" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="80" y="220">MySQL / MariaDB</text>
+      </g>
+      <g class="node-leaf" id="node-oracle" onclick="show('oracle')">
+        <rect class="leaf-rect" x="20" y="271" width="120" height="34" rx="7" fill="#1a1826" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="80" y="292">Oracle DB</text>
+      </g>
+      <g class="node-leaf" id="node-sqlserver" onclick="show('sqlserver')">
+        <rect class="leaf-rect" x="130" y="339" width="120" height="34" rx="7" fill="#1a1826" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="190" y="360">SQL Server</text>
+      </g>
+
+      <!-- ── FILHOS NOSQL ── -->
+      <g class="node-leaf" id="node-mongodb" onclick="show('mongodb')">
+        <rect class="leaf-rect" x="740" y="129" width="120" height="34" rx="7" fill="#121f18" stroke="#2eb87a" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#5dcca0" text-anchor="middle" x="800" y="150">MongoDB</text>
+      </g>
+      <g class="node-leaf" id="node-dynamodb" onclick="show('dynamodb')">
+        <rect class="leaf-rect" x="740" y="199" width="120" height="34" rx="7" fill="#121f18" stroke="#2eb87a" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#5dcca0" text-anchor="middle" x="800" y="220">DynamoDB</text>
+      </g>
+      <g class="node-leaf" id="node-cassandra" onclick="show('cassandra')">
+        <rect class="leaf-rect" x="740" y="271" width="120" height="34" rx="7" fill="#121f18" stroke="#2eb87a" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#5dcca0" text-anchor="middle" x="800" y="292">Cassandra</text>
+      </g>
+      <g class="node-leaf" id="node-firestore" onclick="show('firestore')">
+        <rect class="leaf-rect" x="632" y="343" width="120" height="34" rx="7" fill="#121f18" stroke="#2eb87a" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#5dcca0" text-anchor="middle" x="692" y="364">Firestore</text>
+      </g>
+
+      <!-- ── FILHOS DW ── -->
+      <g class="node-leaf" id="node-snowflake" onclick="show('snowflake')">
+        <rect class="leaf-rect" x="20" y="409" width="120" height="34" rx="7" fill="#1e1a0e" stroke="#e8a838" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f0c068" text-anchor="middle" x="80" y="430">Snowflake</text>
+      </g>
+      <g class="node-leaf" id="node-bigquery" onclick="show('bigquery')">
+        <rect class="leaf-rect" x="20" y="479" width="120" height="34" rx="7" fill="#1e1a0e" stroke="#e8a838" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f0c068" text-anchor="middle" x="80" y="500">BigQuery</text>
+      </g>
+      <g class="node-leaf" id="node-redshift" onclick="show('redshift')">
+        <rect class="leaf-rect" x="20" y="549" width="120" height="34" rx="7" fill="#1e1a0e" stroke="#e8a838" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f0c068" text-anchor="middle" x="80" y="570">Redshift</text>
+      </g>
+      <g class="node-leaf" id="node-databricks" onclick="show('databricks')">
+        <rect class="leaf-rect" x="120" y="607" width="120" height="34" rx="7" fill="#1e1a0e" stroke="#e8a838" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f0c068" text-anchor="middle" x="180" y="628">Databricks</text>
+      </g>
+
+      <!-- ── FILHOS CACHE ── -->
+      <g class="node-leaf" id="node-redis" onclick="show('redis')">
+        <rect class="leaf-rect" x="740" y="409" width="120" height="34" rx="7" fill="#16142a" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="800" y="430">Redis</text>
+      </g>
+      <g class="node-leaf" id="node-memcached" onclick="show('memcached')">
+        <rect class="leaf-rect" x="740" y="479" width="120" height="34" rx="7" fill="#16142a" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="800" y="500">Memcached</text>
+      </g>
+      <g class="node-leaf" id="node-dragonfly" onclick="show('dragonfly')">
+        <rect class="leaf-rect" x="740" y="549" width="120" height="34" rx="7" fill="#16142a" stroke="#7c6fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#a89be8" text-anchor="middle" x="800" y="570">DragonflyDB</text>
+      </g>
+
+      <!-- ── FILHOS GRAFO ── -->
+      <g class="node-leaf" id="node-neo4j" onclick="show('neo4j')">
+        <rect class="leaf-rect" x="264" y="682" width="112" height="34" rx="7" fill="#1f1010" stroke="#e05050" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f08080" text-anchor="middle" x="320" y="703">Neo4j</text>
+      </g>
+      <g class="node-leaf" id="node-cosmosdb" onclick="show('cosmosdb')">
+        <rect class="leaf-rect" x="383" y="696" width="116" height="34" rx="7" fill="#1f1010" stroke="#e05050" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f08080" text-anchor="middle" x="441" y="717">Cosmos DB</text>
+      </g>
+      <g class="node-leaf" id="node-tigergraph" onclick="show('tigergraph')">
+        <rect class="leaf-rect" x="504" y="682" width="112" height="34" rx="7" fill="#1f1010" stroke="#e05050" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#f08080" text-anchor="middle" x="560" y="703">TigerGraph</text>
+      </g>
+
+      <!-- ── FILHOS BUSCA ── -->
+      <g class="node-leaf" id="node-elasticsearch" onclick="show('elasticsearch')">
+        <rect class="leaf-rect" x="264" y="20" width="120" height="34" rx="7" fill="#0e1622" stroke="#3b8fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#72b4f0" text-anchor="middle" x="324" y="41">Elasticsearch</text>
+      </g>
+      <g class="node-leaf" id="node-opensearch" onclick="show('opensearch')">
+        <rect class="leaf-rect" x="378" y="6" width="126" height="34" rx="7" fill="#0e1622" stroke="#3b8fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#72b4f0" text-anchor="middle" x="441" y="27">OpenSearch</text>
+      </g>
+      <g class="node-leaf" id="node-solr" onclick="show('solr')">
+        <rect class="leaf-rect" x="498" y="20" width="100" height="34" rx="7" fill="#0e1622" stroke="#3b8fe0" stroke-width="0.8" stroke-opacity="0.5"/>
+        <text font-family="'Inter',sans-serif" font-size="12" font-weight="500" fill="#72b4f0" text-anchor="middle" x="548" y="41">Solr</text>
+      </g>
+
+      <!-- hint -->
+      <text font-family="'Inter',sans-serif" font-size="10" fill="rgba(126,132,163,0.5)" text-anchor="middle" x="440" y="740">← clique nos nós para explorar integrações →</text>
+    </svg>
+  </div>
+
+  <!-- ── PAINEL LATERAL ── -->
+  <div class="panel">
+    <div class="panel-empty" id="panel-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/>
+      </svg>
+      <span>Selecione um banco de dados<br>ou categoria para ver detalhes</span>
+    </div>
+    <div class="panel-content" id="panel-content">
+      <div class="panel-header">
+        <div class="panel-cat-badge" id="panel-badge"></div>
+        <div class="panel-title" id="panel-title"></div>
+      </div>
+      <div class="panel-body">
+        <p class="panel-desc" id="panel-desc"></p>
+        <div id="panel-tags-section">
+          <div class="section-label">Integrações &amp; Ferramentas</div>
+          <div class="tags-wrap" id="panel-tags"></div>
+          <div id="tool-card-wrap"></div>
+        </div>
+        <div id="panel-usecases-section">
+          <div class="section-label">Casos de Uso</div>
+          <div class="use-cases" id="panel-usecases"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+const DATA = {
+  centro: {
+    cat: "Visão Geral", catColor: "#7e84a3", catBg: "rgba(126,132,163,0.1)",
+    title: "Ecossistema de Bancos de Dados",
+    desc: "Os bancos de dados modernos se dividem em categorias com propósitos distintos. Cada categoria integra com ferramentas específicas de ingestão, transformação, orquestração e visualização. Clique em qualquer categoria ou banco específico para explorar integrações e casos de uso.",
+    tags: ["ETL/ELT", "Streaming", "BI & Analytics", "AI / ML", "Observabilidade", "APIs"],
+    usecases: [
+      { icon: "📊", text: "Arquiteturas Lakehouse unificam processamento batch e streaming" },
+      { icon: "🤖", text: "Bancos vetoriais e grafos potencializam sistemas RAG com LLMs" },
+      { icon: "🔄", text: "CDC (Change Data Capture) sincroniza dados entre sistemas em tempo real" }
+    ]
+  },
+  relacional: {
+    cat: "Relacional", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "Bancos Relacionais (SQL)",
+    desc: "Estrutura em tabelas com esquema rígido <strong>(schema-on-write)</strong>. Garantem propriedades <strong>ACID</strong> completas, suportam JOINs complexos e transações distribuídas. Base de sistemas ERP, e-commerce e aplicações críticas.",
+    tags: ["Power BI (DirectQuery)", "dbt", "Airbyte / Fivetran", "Airflow", "Debezium (CDC)", "SQLAlchemy / Prisma", "JDBC / ODBC"],
+    usecases: [
+      { icon: "🏦", text: "Sistemas bancários e financeiros com transações ACID" },
+      { icon: "📦", text: "ERP e supply chain com integridade referencial entre tabelas" },
+      { icon: "🔄", text: "CDC via Debezium → Kafka para replicação em tempo real" }
+    ]
+  },
+  postgresql: {
+    cat: "Relacional", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "PostgreSQL",
+    desc: "SGBD relacional open-source mais avançado do mercado. Suporta <strong>JSON/JSONB</strong> (híbrido relacional+documento), extensões como <strong>pgvector</strong> para AI embeddings, <strong>TimescaleDB</strong> para séries temporais e <strong>PostGIS</strong> para dados geoespaciais.",
+    tags: ["pgvector (AI)", "PostGIS", "TimescaleDB", "Debezium CDC", "dbt", "Airbyte", "AWS RDS/Aurora", "Prisma ORM"],
+    usecases: [
+      { icon: "🤖", text: "pgvector: armazenamento de embeddings para sistemas RAG" },
+      { icon: "🗺️", text: "PostGIS: análise geoespacial e geolocalização" },
+      { icon: "📈", text: "TimescaleDB: séries temporais para monitoramento e IoT" }
+    ]
+  },
+  mysql: {
+    cat: "Relacional", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "MySQL / MariaDB",
+    desc: "Líder em aplicações web e stacks LAMP/LEMP. <strong>MariaDB</strong> é fork com features adicionais como Galera Cluster (replicação síncrona multi-master). <strong>Vitess</strong> adiciona sharding horizontal usado por YouTube e Shopify.",
+    tags: ["Binlog CDC → Kafka", "Vitess (sharding)", "AWS Aurora MySQL", "Percona", "Laravel", "Drupal / WordPress"],
+    usecases: [
+      { icon: "🌐", text: "Aplicações web de alto tráfego com replicação read replicas" },
+      { icon: "🛒", text: "E-commerce e CMS (WordPress, Magento, WooCommerce)" },
+      { icon: "⚡", text: "Vitess para sharding horizontal sem mudar código da aplicação" }
+    ]
+  },
+  oracle: {
+    cat: "Relacional", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "Oracle Database",
+    desc: "Enterprise-grade com recursos avançados: particionamento, <strong>RAC</strong> (Real Application Clusters), Autonomous DB com ajuste automático. Ecossistema completo para grandes corporações com <strong>GoldenGate</strong> para CDC/replicação.",
+    tags: ["GoldenGate (CDC)", "OBIEE (BI nativo)", "Oracle Data Integrator", "SAP / Oracle EBS", "Oracle Cloud (OCI)", "PL/SQL"],
+    usecases: [
+      { icon: "🏢", text: "ERP corporativo de grande porte (SAP, Oracle E-Business Suite)" },
+      { icon: "🔄", text: "GoldenGate: replicação em tempo real entre bancos heterogêneos" },
+      { icon: "☁️", text: "Oracle Autonomous DB: auto-tuning e patching sem downtime" }
+    ]
+  },
+  sqlserver: {
+    cat: "Relacional", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "SQL Server (Microsoft)",
+    desc: "Ecossistema Microsoft completamente integrado. Conecta nativamente com <strong>Power BI</strong> via DirectQuery/Import Mode, <strong>Azure Synapse</strong> para analytics, <strong>SSAS</strong> para cubos OLAP e <strong>SSIS</strong> para pipelines ETL.",
+    tags: ["Power BI (DirectQuery)", "Azure Synapse Analytics", "SSAS (OLAP)", "SSIS (ETL)", "Azure SQL Database", "SQL Server ML Services"],
+    usecases: [
+      { icon: "📊", text: "Power BI DirectQuery para dashboards em tempo real sem importar dados" },
+      { icon: "🧊", text: "SSAS: cubos OLAP multidimensionais para análises pivot" },
+      { icon: "🤖", text: "SQL Server ML Services: Python e R diretamente no banco" }
+    ]
+  },
+  nosql: {
+    cat: "NoSQL", catColor: "#2eb87a", catBg: "rgba(46,184,122,0.12)",
+    title: "NoSQL / Banco de Documentos",
+    desc: "<strong>Schema-on-read</strong> e escalabilidade horizontal nativa. Tipos: <strong>Documento</strong> (MongoDB, Firestore), <strong>Coluna larga</strong> (Cassandra, HBase), <strong>Chave-valor</strong> (DynamoDB). Crescente integração com stacks de IA via vector search.",
+    tags: ["Kafka (Change Streams)", "Apache Spark", "Elasticsearch", "LangChain", "LlamaIndex", "Vector Search"],
+    usecases: [
+      { icon: "📱", text: "Apps mobile com sincronização offline e esquema flexível" },
+      { icon: "📡", text: "IoT e telemetria: ingestão massiva com Cassandra ou DynamoDB" },
+      { icon: "🤖", text: "LangChain + vector search para RAG e chatbots com IA" }
+    ]
+  },
+  mongodb: {
+    cat: "NoSQL", catColor: "#2eb87a", catBg: "rgba(46,184,122,0.12)",
+    title: "MongoDB",
+    desc: "Banco de documentos JSON líder de mercado. <strong>Atlas Vector Search</strong> para sistemas RAG com IA, <strong>Atlas Search</strong> full-text integrado, <strong>Change Streams</strong> para CDC em tempo real. Escalabilidade horizontal com sharding nativo.",
+    tags: ["Atlas Vector Search", "Change Streams", "Kafka Connector", "LangChain", "Mongoose ORM", "Atlas Data Federation", "Realm (mobile)"],
+    usecases: [
+      { icon: "🤖", text: "Atlas Vector Search: busca semântica para chatbots e RAG" },
+      { icon: "🔄", text: "Change Streams → Kafka para event-driven architecture" },
+      { icon: "📱", text: "Realm SDK para sincronização offline em apps mobile" }
+    ]
+  },
+  dynamodb: {
+    cat: "NoSQL", catColor: "#2eb87a", catBg: "rgba(46,184,122,0.12)",
+    title: "DynamoDB (AWS)",
+    desc: "Banco chave-valor/documento <strong>serverless</strong> da AWS. Latência de milissegundos em qualquer escala. <strong>DynamoDB Streams</strong> para eventos, <strong>DAX</strong> como cache in-memory. Modelo de cobrança por operação (pay-per-request).",
+    tags: ["Lambda (Streams trigger)", "DAX (cache)", "AppSync GraphQL", "Kinesis Data Streams", "S3 Export", "EventBridge"],
+    usecases: [
+      { icon: "⚡", text: "APIs serverless de alta escala com Lambda + DynamoDB" },
+      { icon: "🎮", text: "Leaderboards e sessões de jogos com latência <10ms" },
+      { icon: "🛒", text: "Carrinho de compras e catálogo de produtos em e-commerce" }
+    ]
+  },
+  cassandra: {
+    cat: "NoSQL", catColor: "#2eb87a", catBg: "rgba(46,184,122,0.12)",
+    title: "Apache Cassandra",
+    desc: "Banco de colunas larga distribuído, projetado para <strong>alta disponibilidade sem ponto único de falha</strong> (ring topology). Escalabilidade linear: dobrar nós dobra o throughput. Usado por Netflix, Discord e Instagram.",
+    tags: ["Spark Cassandra Connector", "Kafka Sink Connector", "Stargate (REST/GraphQL)", "DataStax Astra", "CQL (Cassandra Query Language)"],
+    usecases: [
+      { icon: "📺", text: "Netflix: histórico de visualização de 230M+ usuários" },
+      { icon: "💬", text: "Discord: armazenamento de mensagens (bilhões de registros)" },
+      { icon: "📡", text: "IoT: ingestão de telemetria em múltiplas regiões geográficas" }
+    ]
+  },
+  firestore: {
+    cat: "NoSQL", catColor: "#2eb87a", catBg: "rgba(46,184,122,0.12)",
+    title: "Firestore (Firebase/GCP)",
+    desc: "Banco de documentos <strong>serverless</strong> do Google com sincronização em tempo real para apps web e mobile. Regras de segurança declarativas. Integração nativa com o ecossistema Firebase e GCP.",
+    tags: ["Firebase Auth", "Cloud Functions (triggers)", "BigQuery Export", "Flutter SDK", "React Native", "Firebase Extensions", "Algolia Search"],
+    usecases: [
+      { icon: "📱", text: "Apps mobile com sync em tempo real (chats, feeds, notificações)" },
+      { icon: "🔄", text: "Export automático para BigQuery para analytics histórico" },
+      { icon: "🔒", text: "Regras de segurança declarativas sem backend customizado" }
+    ]
+  },
+  dw: {
+    cat: "Data Warehouse", catColor: "#e8a838", catBg: "rgba(232,168,56,0.12)",
+    title: "Data Warehouse / Analytical",
+    desc: "Otimizados para leitura analítica <strong>(OLAP)</strong>, armazenamento colunar e queries complexas sobre grandes volumes. A stack moderna segue o padrão <strong>Lakehouse</strong>: ingestão → transformação (dbt) → visualização (Power BI/Tableau).",
+    tags: ["dbt (transformação)", "Power BI / Tableau / Looker", "Airbyte / Fivetran (ingestão)", "Airflow / Prefect (orquestração)", "Apache Iceberg / Delta Lake"],
+    usecases: [
+      { icon: "📊", text: "Dashboards executivos com KPIs consolidados de múltiplas fontes" },
+      { icon: "🔄", text: "Pipeline ELT: Fivetran → DW → dbt → Power BI" },
+      { icon: "🧊", text: "Lakehouse: Delta Lake ou Iceberg sobre cloud storage" }
+    ]
+  },
+  snowflake: {
+    cat: "Data Warehouse", catColor: "#e8a838", catBg: "rgba(232,168,56,0.12)",
+    title: "Snowflake",
+    desc: "DW cloud-native com <strong>separação de compute/storage</strong>. Permite escalar recursos de processamento independentemente. <strong>Snowpark</strong> para rodar Python/Java/Scala, <strong>Cortex AI</strong> com LLMs nativos e <strong>Streamlit in Snowflake</strong> para apps.",
+    tags: ["Snowpark (Python/Java)", "Cortex AI (LLMs)", "dbt", "Fivetran / Airbyte", "Power BI", "Streamlit", "Kafka Connector", "Sigma Computing"],
+    usecases: [
+      { icon: "🔀", text: "Snowpark: ML e feature engineering diretamente no DW" },
+      { icon: "🤖", text: "Cortex AI: LLMs nativos para Text-to-SQL e summarization" },
+      { icon: "⏮️", text: "Time Travel: query de dados históricos até 90 dias atrás" }
+    ]
+  },
+  bigquery: {
+    cat: "Data Warehouse", catColor: "#e8a838", catBg: "rgba(232,168,56,0.12)",
+    title: "BigQuery (Google Cloud)",
+    desc: "DW <strong>serverless</strong> do Google, cobrança por volume processado por query. <strong>BigQuery ML</strong> para treinar modelos via SQL, <strong>Vertex AI</strong> integrado e <strong>Omni</strong> para queries multi-cloud (AWS/Azure).",
+    tags: ["BigQuery ML", "Vertex AI", "Looker (BI nativo)", "Dataflow (Apache Beam)", "dbt", "Airbyte", "Pub/Sub", "Cloud Composer"],
+    usecases: [
+      { icon: "🤖", text: "BigQuery ML: regressão, classificação e clustering via SQL puro" },
+      { icon: "☁️", text: "BigQuery Omni: federated queries em dados no AWS S3 ou Azure" },
+      { icon: "📊", text: "Looker Studio para dashboards públicos e embeddados" }
+    ]
+  },
+  redshift: {
+    cat: "Data Warehouse", catColor: "#e8a838", catBg: "rgba(232,168,56,0.12)",
+    title: "Amazon Redshift",
+    desc: "DW colunar gerenciado da AWS. <strong>Redshift Spectrum</strong> para queries direto no S3 sem importar dados, <strong>Redshift ML</strong> com SageMaker integrado e <strong>Redshift Serverless</strong> para workloads intermitentes.",
+    tags: ["Redshift Spectrum (S3)", "Redshift ML + SageMaker", "AWS Glue (ETL)", "dbt", "Fivetran", "Amazon QuickSight", "Kinesis Data Firehose"],
+    usecases: [
+      { icon: "📁", text: "Spectrum: analytics sobre data lake no S3 sem mover dados" },
+      { icon: "🤖", text: "Redshift ML: treinar modelos SageMaker via CREATE MODEL SQL" },
+      { icon: "⚡", text: "QuickSight: BI nativo AWS com ML Insights automáticos" }
+    ]
+  },
+  databricks: {
+    cat: "Data Warehouse", catColor: "#e8a838", catBg: "rgba(232,168,56,0.12)",
+    title: "Databricks (Delta Lake)",
+    desc: "Plataforma <strong>Lakehouse</strong> unificando dados + IA. <strong>Delta Lake</strong> como formato transacional sobre cloud storage. <strong>MLflow</strong> para tracking de experimentos, <strong>Unity Catalog</strong> para governança e <strong>Photon</strong> como engine vetorial acelerada.",
+    tags: ["Delta Lake", "MLflow", "Unity Catalog", "Power BI DirectLake", "Apache Spark", "dbt", "Kafka", "Hugging Face"],
+    usecases: [
+      { icon: "🏠", text: "Lakehouse: batch + streaming + ML em plataforma única" },
+      { icon: "🔬", text: "MLflow: versionamento e tracking de experimentos de ML" },
+      { icon: "📊", text: "Power BI DirectLake: queries diretamente no Delta sem import" }
+    ]
+  },
+  cache: {
+    cat: "Cache", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "Cache / Banco In-memory",
+    desc: "Armazenamento em RAM para acesso <strong>sub-milissegundo</strong>. Usados para: session storage, rate limiting, filas de mensagens, pub/sub e leaderboards em tempo real. Reduzem drasticamente a carga em bancos primários.",
+    tags: ["Redis Cluster", "Session Storage", "Pub/Sub", "Rate Limiting", "Kubernetes Sidecar", "Lua Scripts", "WebSockets"],
+    usecases: [
+      { icon: "⚡", text: "Cache de sessão de usuário com TTL automático" },
+      { icon: "🚦", text: "Rate limiting: controle de requisições por IP ou usuário" },
+      { icon: "📨", text: "Pub/Sub: comunicação em tempo real entre microserviços" }
+    ]
+  },
+  redis: {
+    cat: "Cache", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "Redis",
+    desc: "Cache in-memory mais popular. Estruturas nativas: strings, hashes, lists, sets, sorted sets, streams, HyperLogLog. Módulos: <strong>RedisSearch</strong> (full-text + vector), <strong>RedisJSON</strong>, <strong>RedisTimeSeries</strong> e <strong>RedisAI</strong>.",
+    tags: ["RedisSearch (vector + full-text)", "RedisJSON", "RedisTimeSeries", "RedisAI", "Celery (Python)", "BullMQ (Node.js)", "Sidekiq (Ruby)", "Spring Cache"],
+    usecases: [
+      { icon: "🔍", text: "RedisSearch: busca vetorial e full-text em dados em memória" },
+      { icon: "📋", text: "Filas de tarefas assíncronas com Celery, BullMQ ou Sidekiq" },
+      { icon: "🏆", text: "Sorted Sets: leaderboards e rankings em tempo real" }
+    ]
+  },
+  memcached: {
+    cat: "Cache", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "Memcached",
+    desc: "Cache in-memory simples, <strong>multithreaded</strong>, sem persistência. Alta performance para cache de objetos simples (chave-valor puro). Mais eficiente que Redis para workloads que precisam de throughput máximo sem estruturas complexas.",
+    tags: ["AWS ElastiCache (Memcached)", "PHP / libmemcached", "Django Cache Framework", "Twemproxy (proxy)", "spymemcached (Java)"],
+    usecases: [
+      { icon: "🌐", text: "Cache de páginas e fragmentos HTML em CMS de alto tráfego" },
+      { icon: "⚡", text: "Cache de resultados de banco para reduzir latência de leitura" },
+      { icon: "📦", text: "Objetos serializados PHP em stacks WordPress/Magento" }
+    ]
+  },
+  dragonfly: {
+    cat: "Cache", catColor: "#7c6fe0", catBg: "rgba(124,111,224,0.12)",
+    title: "DragonflyDB",
+    desc: "Substituto moderno ao Redis, <strong>25x mais rápido</strong> em benchmarks. Multithread nativo (sem GIL), compatível com toda a API Redis/Memcached. <strong>Drop-in replacement</strong>: troca Redis sem mudar código da aplicação.",
+    tags: ["Redis API Compatible", "Memcached API Compatible", "StackExchange.Redis", "ioredis", "Multithread nativo", "DFLY snapshots"],
+    usecases: [
+      { icon: "🔄", text: "Migração zero-code de Redis para maior throughput e menor custo" },
+      { icon: "⚡", text: "Workloads de alta concorrência que saturavam Redis single-thread" },
+      { icon: "💾", text: "Menor uso de memória via compressão de estruturas internas" }
+    ]
+  },
+  grafo: {
+    cat: "Grafos", catColor: "#e05050", catBg: "rgba(224,80,80,0.12)",
+    title: "Banco de Grafos",
+    desc: "Modelagem de <strong>relacionamentos complexos</strong>: redes sociais, detecção de fraude, supply chain e knowledge graphs. Linguagens: <strong>Cypher</strong> (Neo4j), <strong>Gremlin</strong> (TinkerPop), <strong>SPARQL</strong> (RDF). Integração crescente com IA via Knowledge Graphs para RAG.",
+    tags: ["Cypher (Neo4j)", "Gremlin (TinkerPop)", "SPARQL (RDF)", "LangChain KG", "Spark GraphX", "py2neo", "GDS (Graph Data Science)"],
+    usecases: [
+      { icon: "🔍", text: "Detecção de fraude: rastrear anéis de fraude em transações" },
+      { icon: "🤖", text: "Knowledge Graphs para RAG: contexto estruturado para LLMs" },
+      { icon: "👥", text: "Recomendações: 'amigos de amigos' e collaborative filtering" }
+    ]
+  },
+  neo4j: {
+    cat: "Grafos", catColor: "#e05050", catBg: "rgba(224,80,80,0.12)",
+    title: "Neo4j",
+    desc: "Líder em bancos de grafos. Linguagem <strong>Cypher</strong> nativa e expressiva. <strong>GDS</strong> (Graph Data Science Library): PageRank, community detection, shortest path, similarity e algoritmos de ML em grafos. Amplamente usado em compliance e fraud detection.",
+    tags: ["GDS (Graph Data Science)", "Bloom (visualização)", "neo4j-streams (Kafka)", "LangChain Neo4j", "Python driver (py2neo)", "AuraDB (cloud)"],
+    usecases: [
+      { icon: "🛡️", text: "AML (Anti-Money Laundering): rastrear fluxo de dinheiro em grafos" },
+      { icon: "🤖", text: "LangChain + Neo4j: Knowledge Graph para sistemas RAG avançados" },
+      { icon: "📊", text: "Bloom: visualização interativa de grafos para negócios" }
+    ]
+  },
+  cosmosdb: {
+    cat: "Grafos", catColor: "#e05050", catBg: "rgba(224,80,80,0.12)",
+    title: "Azure Cosmos DB",
+    desc: "Banco multi-modelo da Microsoft: <strong>documento</strong> (MongoDB API), <strong>grafo</strong> (Gremlin API), <strong>chave-valor</strong> (Table API) e <strong>coluna larga</strong> (Cassandra API). Distribuição global com SLA de disponibilidade 99.999%.",
+    tags: ["Gremlin API (Grafos)", "MongoDB API (Documentos)", "Synapse Link (Analytics)", "Change Feed", "Azure Functions", "Power BI", "Azure Data Factory"],
+    usecases: [
+      { icon: "🌍", text: "Aplicações globais com baixa latência em múltiplas regiões" },
+      { icon: "🔄", text: "Synapse Link: analytics HTAP sem impacto no workload operacional" },
+      { icon: "🔗", text: "Multi-API: mesma conta com APIs MongoDB, Cassandra e Gremlin" }
+    ]
+  },
+  tigergraph: {
+    cat: "Grafos", catColor: "#e05050", catBg: "rgba(224,80,80,0.12)",
+    title: "TigerGraph",
+    desc: "Banco de grafos nativo de alta performance para analytics em tempo real. <strong>GSQL</strong> (linguagem Turing-completa, similar a SQL). Suporta <strong>Graph Neural Networks</strong> nativamente. Usado em Intuit, Wish e UPS para fraud detection.",
+    tags: ["GSQL (linguagem nativa)", "Graph ML / GNN", "pyTigerGraph (Python)", "Kafka Connector", "REST API", "TigerGraph Cloud"],
+    usecases: [
+      { icon: "🛡️", text: "Detecção de fraude em tempo real com grafos de transações" },
+      { icon: "🧠", text: "Graph Neural Networks: recomendações baseadas em estrutura de grafo" },
+      { icon: "📦", text: "Supply chain analytics: rastrear cadeias de fornecimento complexas" }
+    ]
+  },
+  search: {
+    cat: "Busca", catColor: "#3b8fe0", catBg: "rgba(59,143,224,0.12)",
+    title: "Busca / Full-text Search",
+    desc: "Índices invertidos para busca textual avançada com relevância (BM25, TF-IDF), faceted search, agregações e agora <strong>busca vetorial/semântica</strong> para IA. Pilares de observabilidade (logs, métricas, traces) e search em aplicações.",
+    tags: ["Logstash / Beats", "Kibana / Dashboards", "LangChain (vector store)", "Splunk (observability)", "Fluent Bit", "APM (traces)", "Watcher (alertas)"],
+    usecases: [
+      { icon: "📋", text: "Observabilidade: centralização de logs de aplicações e infraestrutura" },
+      { icon: "🔍", text: "Busca semântica com kNN vetorial para e-commerce e portais" },
+      { icon: "🚨", text: "Alertas e monitoramento com Kibana Watcher e OpenSearch Alerts" }
+    ]
+  },
+  elasticsearch: {
+    cat: "Busca", catColor: "#3b8fe0", catBg: "rgba(59,143,224,0.12)",
+    title: "Elasticsearch (ELK Stack)",
+    desc: "Motor de busca e analytics distribuído. Parte da stack <strong>ELK</strong> (Elasticsearch + Logstash + Kibana). Suporte a <strong>ESRE</strong> (Elasticsearch Relevance Engine): kNN vector search + BM25 híbrido para busca semântica+lexical.",
+    tags: ["ELK Stack", "kNN Vector Search", "Kibana (visualização)", "Logstash (ingestão)", "Filebeat / Metricbeat", "APM (traces)", "Watcher (alertas)", "Elastic Security"],
+    usecases: [
+      { icon: "🔍", text: "Search-as-you-type com relevância BM25 + vetorial híbrida" },
+      { icon: "📊", text: "Kibana: dashboards de observabilidade para NOC e operações" },
+      { icon: "🛡️", text: "Elastic SIEM: detecção de ameaças em logs de segurança" }
+    ]
+  },
+  opensearch: {
+    cat: "Busca", catColor: "#3b8fe0", catBg: "rgba(59,143,224,0.12)",
+    title: "OpenSearch (AWS)",
+    desc: "Fork open-source do Elasticsearch mantido pela AWS e comunidade. Compatível com API Elasticsearch 7.x. Suporta <strong>k-NN vector search</strong>, <strong>ML Commons</strong> (modelos nativos) e Observability dashboards integrados.",
+    tags: ["k-NN Vector Search", "ML Commons (modelos nativos)", "Kinesis Data Firehose", "Logstash / Fluent Bit", "Beats", "OpenSearch Dashboards", "AWS SageMaker"],
+    usecases: [
+      { icon: "☁️", text: "Amazon OpenSearch Service: busca gerenciada no ecossistema AWS" },
+      { icon: "🤖", text: "ML Commons: deploy de modelos de embedding diretamente no cluster" },
+      { icon: "📋", text: "Pipeline Kinesis Firehose → OpenSearch para logs em tempo real" }
+    ]
+  },
+  solr: {
+    cat: "Busca", catColor: "#3b8fe0", catBg: "rgba(59,143,224,0.12)",
+    title: "Apache Solr",
+    desc: "Motor de busca enterprise baseado em <strong>Lucene</strong> (mesmo motor do Elasticsearch). Modo <strong>SolrCloud</strong> para distribuição e failover. Suporta rich document parsing via Apache Tika (PDF, Word, imagens OCR).",
+    tags: ["SolrCloud (distribuído)", "Lucene (motor de índice)", "DataImportHandler (SQL → Solr)", "Apache Tika (parsing)", "Spark-Solr Connector", "Hadoop", "Nutch (web crawler)"],
+    usecases: [
+      { icon: "📄", text: "Indexação de documentos corporativos (PDF, Word, Excel) com OCR" },
+      { icon: "🔍", text: "Faceted search com filtros dinâmicos em portais e intranets" },
+      { icon: "🏛️", text: "Sistemas legados enterprise com integração DataImportHandler → SQL" }
+    ]
+  }
+};
+
+// ── DICIONÁRIO DE FERRAMENTAS ──
+const TOOLS = {
+  "Power BI (DirectQuery)":    { icon:"📊", tipo:"BI / Visualização",    desc:"Conecta diretamente ao banco sem importar dados. <strong>DirectQuery</strong> envia queries ao vivo a cada interação do dashboard, garantindo dados sempre atualizados. Ideal para fontes grandes ou dados que mudam com frequência." },
+  "dbt":                       { icon:"🔧", tipo:"Transformação (ELT)",   desc:"<strong>Data Build Tool</strong>: transforma dados dentro do warehouse usando SQL puro com versionamento Git. Gera documentação automática, testes de qualidade e linhagem de dados. Padrão da stack ELT moderna." },
+  "Airbyte / Fivetran":        { icon:"🔄", tipo:"Ingestão / ELT",        desc:"Conectores prontos para mover dados de centenas de fontes (APIs, bancos, SaaS) para o warehouse. <strong>Airbyte</strong> é open-source; <strong>Fivetran</strong> é gerenciado. Ambos suportam CDC e sync incremental." },
+  "Airflow":                   { icon:"🌀", tipo:"Orquestração",          desc:"<strong>Apache Airflow</strong>: orquestra pipelines de dados como DAGs (grafos acíclicos). Agenda, monitora e reexecuta tarefas com dependências. Padrão de mercado para pipelines de dados complexos." },
+  "Debezium (CDC)":            { icon:"📡", tipo:"CDC / Streaming",       desc:"Captura mudanças de linha (<strong>Change Data Capture</strong>) via binlog/WAL do banco e publica no Kafka. Permite replicação em tempo real para data warehouses, caches e outros bancos sem impacto na aplicação." },
+  "SQLAlchemy / Prisma":       { icon:"🐍", tipo:"ORM",                   desc:"<strong>SQLAlchemy</strong> (Python) e <strong>Prisma</strong> (Node.js/TypeScript) são ORMs que mapeiam tabelas para objetos, gerenciam conexões e migrations. Eliminam SQL manual em aplicações web." },
+  "JDBC / ODBC":               { icon:"🔌", tipo:"Protocolo de Conexão",  desc:"Protocolos universais de conexão a bancos relacionais. <strong>JDBC</strong> para Java/JVM; <strong>ODBC</strong> para C/C++ e ferramentas BI (Excel, Power BI, Tableau). Todo conector de BI usa ODBC/JDBC por baixo." },
+  "pgvector (AI)":             { icon:"🤖", tipo:"Extensão / Vector DB",  desc:"Extensão PostgreSQL que adiciona tipo <strong>vector</strong> e operadores de similaridade (L2, cosine, inner product). Permite armazenar embeddings e fazer busca semântica sem sair do Postgres. Base para sistemas RAG." },
+  "PostGIS":                   { icon:"🗺️", tipo:"Extensão / Geoespacial", desc:"Adiciona suporte a dados geoespaciais no PostgreSQL: geometrias, funções de distância, projeções e índices espaciais (GIST). Padrão para GIS, logística, rastreamento e análise territorial." },
+  "TimescaleDB":               { icon:"📈", tipo:"Extensão / Time-series", desc:"Extensão que transforma Postgres em banco de séries temporais. <strong>Hypertables</strong> particionam dados por tempo automaticamente; <strong>continuous aggregates</strong> pré-calculam métricas. Ideal para IoT e monitoramento." },
+  "Debezium CDC":              { icon:"📡", tipo:"CDC / Streaming",       desc:"Captura mudanças de linha (<strong>Change Data Capture</strong>) via WAL do PostgreSQL e publica no Kafka. Permite replicação em tempo real para DWs, caches e search engines sem impacto na aplicação." },
+  "Airbyte":                   { icon:"🔄", tipo:"Ingestão / ELT",        desc:"Plataforma open-source com 300+ conectores prontos para mover dados de qualquer fonte para o warehouse. Suporta sync incremental, CDC e transformações leves. Alternativa open-source ao Fivetran." },
+  "AWS RDS/Aurora":            { icon:"☁️", tipo:"Cloud Managed",         desc:"<strong>RDS</strong> gerencia backups, patches e replicação do PostgreSQL na AWS. <strong>Aurora PostgreSQL</strong> usa storage distribuído com até 6 cópias, read replicas e failover automático em ~30s." },
+  "Prisma ORM":                { icon:"🔷", tipo:"ORM",                   desc:"ORM moderno para Node.js/TypeScript com schema declarativo, type-safety completo e migrations automáticas. Gera cliente fortemente tipado a partir do schema, eliminando erros de query em runtime." },
+  "Binlog CDC → Kafka":        { icon:"📡", tipo:"CDC / Streaming",       desc:"O <strong>binary log</strong> do MySQL registra toda mudança de dados. Ferramentas como Debezium ou Maxwell leem o binlog e publicam eventos no Kafka, habilitando replicação em tempo real para outros sistemas." },
+  "Vitess (sharding)":         { icon:"⚡", tipo:"Sharding / Escalabilidade", desc:"Middleware de sharding horizontal para MySQL usado por YouTube, Shopify e GitHub. Fragmenta tabelas em múltiplos shards transparentemente para a aplicação, permitindo escala além dos limites de um único servidor." },
+  "AWS Aurora MySQL":          { icon:"☁️", tipo:"Cloud Managed",         desc:"Versão MySQL do Aurora com storage distribuído, até 15 read replicas e failover automático. Compatível com MySQL 5.7/8.0, oferecendo throughput até 5x maior que MySQL padrão no RDS." },
+  "Percona":                   { icon:"🔬", tipo:"Monitoramento / Tuning", desc:"Suite open-source de ferramentas MySQL/PostgreSQL: <strong>PMM</strong> (monitoramento), <strong>XtraBackup</strong> (backup sem lock), <strong>Percona Server</strong> (MySQL com otimizações extras). Padrão em operações de banco." },
+  "GoldenGate (CDC)":          { icon:"🔄", tipo:"CDC / Replicação",      desc:"Ferramenta Oracle para replicação em tempo real entre bancos heterogêneos (Oracle→PostgreSQL, Oracle→Kafka, etc). Captura mudanças via redo logs com latência de segundos. Padrão em ambientes enterprise Oracle." },
+  "OBIEE (BI nativo)":         { icon:"📊", tipo:"BI / Visualização",    desc:"<strong>Oracle BI Enterprise Edition</strong>: plataforma BI nativa Oracle com RPD (modelo semântico centralizado), dashboards e relatórios. Consulta diretamente o Oracle DB com otimizações nativas de query." },
+  "Oracle Data Integrator":    { icon:"🔄", tipo:"ETL / Integração",      desc:"Ferramenta ETL/ELT da Oracle com arquitetura ELT nativa: empurra transformações para dentro do banco destino ao invés de processar no servidor de integração, aproveitando o poder do banco target." },
+  "SAP / Oracle EBS":          { icon:"🏢", tipo:"ERP",                   desc:"Principais ERPs enterprise que usam Oracle DB como backend. <strong>SAP</strong> (com Oracle ou HANA) e <strong>Oracle E-Business Suite</strong> armazenam dados financeiros, HR, supply chain e manufatura no banco." },
+  "Oracle Cloud (OCI)":        { icon:"☁️", tipo:"Cloud Platform",        desc:"<strong>Oracle Cloud Infrastructure</strong>: plataforma cloud da Oracle com Autonomous Database (auto-tuning, auto-patch), Exadata Cloud Service e integração nativa com todos os produtos Oracle." },
+  "PL/SQL":                    { icon:"💻", tipo:"Linguagem Procedural",  desc:"Linguagem procedural nativa do Oracle que estende SQL com loops, condicionais, cursores e tratamento de exceções. Permite criar stored procedures, triggers e packages diretamente no banco." },
+  "Power BI (DirectQuery)":    { icon:"📊", tipo:"BI / Visualização",    desc:"Modo de conexão que envia queries ao SQL Server a cada interação, sem importar dados para o Power BI. Dados sempre atualizados; indicado quando o volume é grande demais para importação ou requer atualização em tempo real." },
+  "Azure Synapse Analytics":   { icon:"🔷", tipo:"Analytics Platform",    desc:"Plataforma unificada Microsoft que combina DW (SQL Pools), Big Data (Spark Pools) e integração de dados (Pipelines). Lê dados do SQL Server via <strong>Synapse Link</strong> sem impacto no OLTP." },
+  "SSAS (OLAP)":               { icon:"🧊", tipo:"OLAP / Cubo",           desc:"<strong>SQL Server Analysis Services</strong>: cria cubos OLAP multidimensionais ou modelos tabulares sobre dados do SQL Server. Base das análises pivot do Excel e dashboards Power BI com DAX." },
+  "SSIS (ETL)":                { icon:"🔄", tipo:"ETL",                   desc:"<strong>SQL Server Integration Services</strong>: ferramenta ETL da Microsoft com interface visual para criar pipelines de extração, transformação e carga. Integra nativamente com SQL Server e ecossistema Microsoft." },
+  "Azure SQL Database":        { icon:"☁️", tipo:"Cloud Managed",         desc:"SQL Server totalmente gerenciado no Azure: backups automáticos, alta disponibilidade, escalonamento de compute sem downtime e integração nativa com Azure AD, Key Vault e outros serviços Azure." },
+  "SQL Server ML Services":    { icon:"🤖", tipo:"AI / ML in-database",   desc:"Executa scripts <strong>Python e R diretamente dentro do SQL Server</strong>, junto aos dados. Elimina movimentação de dados para treinar modelos; integra com scikit-learn, TensorFlow e bibliotecas R para análise avançada." },
+  "Kafka (Change Streams)":    { icon:"📨", tipo:"Streaming / Mensageria", desc:"<strong>Apache Kafka</strong> atua como espinha dorsal de eventos. Change Streams do MongoDB publicam inserções/updates/deletes em tópicos Kafka em tempo real, permitindo downstream consumers (search, cache, DW) consumirem as mudanças." },
+  "Apache Spark":              { icon:"⚡", tipo:"Processamento Distribuído", desc:"Engine de processamento distribuído para batch e streaming. Connectors nativos para MongoDB, Cassandra, Delta Lake e Snowflake permitem processar petabytes de dados em memória com Python (PySpark), Scala ou SQL." },
+  "Elasticsearch":             { icon:"🔍", tipo:"Search Engine",          desc:"Adiciona busca full-text e análise sobre dados NoSQL. Comum indexar documentos do MongoDB no Elasticsearch para busca avançada com relevância, facets e agregações que o banco de documentos não oferece nativamente." },
+  "LangChain":                 { icon:"🤖", tipo:"AI / LLM Framework",    desc:"Framework Python/JS para construir aplicações com LLMs. Integra com vector stores (MongoDB Atlas, Redis, Pinecone) para RAG: recupera documentos similares à query e enriquece o contexto enviado ao modelo." },
+  "LlamaIndex":                { icon:"🦙", tipo:"AI / LLM Framework",    desc:"Framework para indexação e retrieval sobre dados próprios com LLMs. Conecta a bancos NoSQL, arquivos e APIs para criar pipelines RAG: chunking, embedding, indexação vetorial e retrieval com reranking." },
+  "Vector Search":             { icon:"🧬", tipo:"AI / Busca Semântica",  desc:"Busca por similaridade vetorial usando embeddings de modelos de linguagem. Em vez de busca por palavras-chave, compara representações numéricas de significado. Disponível no MongoDB Atlas, Redis, Elasticsearch e PostgreSQL (pgvector)." },
+  "Atlas Vector Search":       { icon:"🧬", tipo:"AI / Busca Semântica",  desc:"Feature nativa do MongoDB Atlas para busca por similaridade vetorial com índice ANN (Approximate Nearest Neighbor). Combina busca vetorial com filtros MongoDB, eliminando a necessidade de um vector store separado." },
+  "Change Streams":            { icon:"📡", tipo:"CDC / Streaming",       desc:"API do MongoDB que escuta mudanças em coleções em tempo real. Retorna um cursor que emite eventos (insert, update, delete) conforme ocorrem. Base para arquiteturas event-driven e sincronização com Kafka/Elasticsearch." },
+  "Kafka Connector":           { icon:"📨", tipo:"Streaming / Mensageria", desc:"Conector oficial MongoDB para Kafka Connect. Publica documentos e change stream events em tópicos Kafka (source) ou insere/atualiza documentos a partir de tópicos Kafka (sink). Integração bidirecional plug-and-play." },
+  "Mongoose ORM":              { icon:"🐍", tipo:"ODM / Node.js",         desc:"<strong>Object Document Mapper</strong> para MongoDB em Node.js. Define schemas com validação, middlewares (hooks), virtual fields e population (joins). Padrão em aplicações Express/NestJS com MongoDB." },
+  "Atlas Data Federation":     { icon:"🔗", tipo:"Query Federation",      desc:"Executa queries MongoDB sobre dados no S3, Atlas clusters e HTTP endpoints sem mover dados. Permite analisar dados históricos frios no S3 com a mesma sintaxe MQL usada nos dados quentes no Atlas." },
+  "Realm (mobile)":            { icon:"📱", tipo:"Mobile SDK",            desc:"SDK de banco local para iOS/Android que sincroniza automaticamente com o Atlas. Dados ficam disponíveis offline e são sincronizados quando a conexão é restaurada, com resolução de conflitos automática." },
+  "Lambda (Streams trigger)":  { icon:"⚡", tipo:"Serverless / Functions", desc:"<strong>AWS Lambda</strong> é acionado por eventos do DynamoDB Streams. Cada insert/update/delete dispara uma função Lambda para processar o evento: enviar notificação, atualizar cache, indexar no Elasticsearch, etc." },
+  "DAX (cache)":               { icon:"🚀", tipo:"Cache In-memory",       desc:"<strong>DynamoDB Accelerator</strong>: cache in-memory totalmente gerenciado e compatível com DynamoDB. Reduz latência de milissegundos para microssegundos para leituras repetidas. Drop-in: sem mudar código da aplicação." },
+  "AppSync GraphQL":           { icon:"🔗", tipo:"API / GraphQL",         desc:"Serviço AWS que cria APIs GraphQL gerenciadas com resolvers nativos para DynamoDB. Permite expor dados do DynamoDB via GraphQL com subscrições em tempo real, sem gerenciar servidores." },
+  "Kinesis Data Streams":      { icon:"📨", tipo:"Streaming",             desc:"Serviço AWS de streaming de dados em tempo real. DynamoDB pode publicar change events no Kinesis, permitindo análises em tempo real com Kinesis Analytics, carga em Redshift ou processamento com Lambda." },
+  "S3 Export":                 { icon:"📦", tipo:"Export / Data Lake",    desc:"Exporta snapshots de tabelas DynamoDB diretamente para o S3 em formato DynamoDB JSON ou Ion. Permite análises com Athena, Glue e EMR sobre dados históricos sem afetar o throughput da tabela." },
+  "EventBridge":               { icon:"🔔", tipo:"Event Bus",             desc:"Barramento de eventos serverless AWS. DynamoDB Streams podem ser roteados ao EventBridge para disparar automações em outros serviços AWS (Step Functions, Lambda, SQS) baseadas em regras de filtragem de eventos." },
+  "Spark Cassandra Connector": { icon:"⚡", tipo:"Processamento Distribuído", desc:"Conector oficial que integra Apache Spark ao Cassandra. Lê/escreve dados do Cassandra diretamente como DataFrames Spark. Permite processar bilhões de registros Cassandra com jobs Spark em batch ou streaming." },
+  "Kafka Sink Connector":      { icon:"📨", tipo:"Streaming / Ingestão",  desc:"Conector Kafka Connect que insere mensagens de tópicos Kafka diretamente em tabelas Cassandra. Permite ingestão em alta vazão de eventos de streaming sem código personalizado, apenas configuração declarativa." },
+  "Stargate (REST/GraphQL)":   { icon:"🔗", tipo:"API Gateway",           desc:"Camada de API open-source sobre Cassandra que expõe REST, GraphQL, gRPC e Document API. Elimina a necessidade de aprender CQL para acessar dados; aplicações web consomem Cassandra via HTTP/JSON padrão." },
+  "DataStax Astra":            { icon:"☁️", tipo:"Cloud Managed",         desc:"Cassandra totalmente gerenciado na cloud (AWS, GCP, Azure) pela DataStax. Elimina operação de clusters: sem configurar nós, replicação ou compaction. Cobrança por operação (serverless) ou capacity provisionada." },
+  "CQL (Cassandra Query Language)": { icon:"💻", tipo:"Linguagem de Query", desc:"Linguagem de query do Cassandra inspirada em SQL, mas com restrições de design distribuído: sem JOINs, sem subqueries, queries devem seguir o modelo de acesso definido pelos partition e clustering keys da tabela." },
+  "Firebase Auth":             { icon:"🔒", tipo:"Autenticação",          desc:"Serviço de autenticação do Firebase com provedores prontos (Google, Apple, email/senha, telefone). Integra com Firestore via Security Rules: regras declarativas que controlam acesso a documentos baseado no usuário autenticado." },
+  "Cloud Functions (triggers)": { icon:"⚡", tipo:"Serverless / Functions", desc:"Funções serverless disparadas automaticamente por eventos Firestore (onCreate, onUpdate, onDelete). Permitem lógica de negócio server-side sem manter servidores: enviar emails, processar imagens, sincronizar dados." },
+  "BigQuery Export":           { icon:"📊", tipo:"Analytics / Export",    desc:"Exporta automaticamente dados do Firestore para o BigQuery em tempo quase real. Permite rodar SQL analítico sobre dados NoSQL do Firestore: cohort analysis, funis de conversão e relatórios sem afetar o banco operacional." },
+  "Flutter SDK":               { icon:"📱", tipo:"Mobile SDK",            desc:"SDK oficial Firestore para Flutter (iOS/Android/Web). Oferece streams reativos: a UI atualiza automaticamente quando dados mudam no Firestore, sem polling. Suporte offline com cache local persistente." },
+  "React Native":              { icon:"⚛️", tipo:"Mobile SDK",            desc:"SDK Firebase/Firestore para React Native via <strong>@react-native-firebase</strong>. Sincronização em tempo real, listeners em coleções e documentos, e persistência offline para apps iOS e Android." },
+  "Firebase Extensions":       { icon:"🧩", tipo:"Extensions / Automação", desc:"Extensões pré-construídas que adicionam funcionalidades ao Firebase com um clique: resize de imagens no Storage, envio de emails via SendGrid, indexação no Algolia, pagamentos via Stripe — sem código customizado." },
+  "Algolia Search":            { icon:"🔍", tipo:"Search Engine",          desc:"Serviço de busca como serviço com relevância instantânea e typo-tolerance. Extensão Firebase/Firestore sincroniza automaticamente documentos no Algolia, adicionando busca full-text avançada que o Firestore não oferece nativamente." },
+  "Snowpark (Python/Java)":    { icon:"🐍", tipo:"Data Engineering / ML",  desc:"Permite escrever código Python, Java ou Scala que roda diretamente dentro do Snowflake, junto aos dados. Elimina movimentação de dados para ML e transformações pesadas: DataFrames Snowpark executam no warehouse." },
+  "Cortex AI (LLMs)":          { icon:"🤖", tipo:"AI / LLM in-DW",        desc:"Suite de LLMs e ML nativa do Snowflake: <strong>COMPLETE()</strong> para text completion, <strong>EMBED_TEXT()</strong> para embeddings, <strong>CLASSIFY_TEXT()</strong> para classificação — tudo via SQL, sem sair do DW." },
+  "Fivetran / Airbyte":        { icon:"🔄", tipo:"Ingestão / ELT",        desc:"Pipelines de ingestão gerenciados com 200-400+ conectores. Sincronizam dados de APIs SaaS, bancos e arquivos no Snowflake de forma incremental. <strong>Fivetran</strong> é gerenciado; <strong>Airbyte</strong> é open-source self-hosted." },
+  "Streamlit":                 { icon:"🖥️", tipo:"Data Apps",             desc:"Framework Python para criar apps de dados interativos. <strong>Streamlit in Snowflake</strong> roda apps Streamlit diretamente dentro do Snowflake, com acesso seguro aos dados sem expô-los externamente." },
+  "Kafka Connector":           { icon:"📨", tipo:"Streaming / Ingestão",  desc:"Conector Kafka Connect para ingestão de streams em tempo real no Snowflake via <strong>Snowpipe Streaming</strong>. Garante baixa latência de ingestão (segundos) com schema evolution automático." },
+  "Sigma Computing":           { icon:"📊", tipo:"BI / Spreadsheet-like",  desc:"BI tool que oferece interface de planilha sobre Snowflake. Usuários de negócios escrevem fórmulas familiares (como Excel) que são traduzidas para SQL Snowflake, sem precisar aprender SQL ou depender de TI." },
+  "BigQuery ML":               { icon:"🤖", tipo:"ML in-DW",              desc:"Treina e aplica modelos de ML diretamente no BigQuery via SQL: regressão linear/logística, k-means, redes neurais, boosted trees e importação de modelos TensorFlow. Elimina movimentação de dados para ML." },
+  "Vertex AI":                 { icon:"🧠", tipo:"AI Platform",           desc:"Plataforma MLOps do Google Cloud integrada ao BigQuery. Permite treinar modelos com AutoML ou custom, fazer feature engineering com <strong>Vertex Feature Store</strong> e servir modelos com endpoint gerenciado." },
+  "Looker (BI nativo)":        { icon:"📊", tipo:"BI / Visualização",    desc:"Plataforma BI do Google Cloud com linguagem <strong>LookML</strong> para definir métricas centralizadas. Conecta diretamente ao BigQuery via JDBC, gerando SQL otimizado automaticamente para cada visualização." },
+  "Dataflow (Apache Beam)":    { icon:"🌊", tipo:"Streaming / Batch",     desc:"Serviço gerenciado Google Cloud para pipelines Apache Beam: processa dados em batch e streaming e carrega diretamente no BigQuery. Suporte a windowing, watermarks e exactly-once processing." },
+  "Pub/Sub":                   { icon:"📨", tipo:"Mensageria / Streaming", desc:"Serviço de mensageria assíncrona do Google Cloud. <strong>BigQuery Subscription</strong> ingere mensagens Pub/Sub diretamente em tabelas BigQuery em tempo real, sem pipelines intermediários." },
+  "Cloud Composer":            { icon:"🌀", tipo:"Orquestração",          desc:"Apache Airflow totalmente gerenciado no Google Cloud. Orquestra pipelines de ingestão e transformação com DAGs Python, integrando nativamente com BigQuery, Dataflow, GCS e outros serviços GCP." },
+  "Redshift Spectrum (S3)":    { icon:"📦", tipo:"Query Federation",      desc:"Executa queries SQL do Redshift diretamente sobre dados no S3, sem importá-los. Usa workers externos que processam os dados no S3 em paralelo. Permite manter dados frios no S3 (barato) e consultá-los com SQL Redshift." },
+  "Redshift ML + SageMaker":   { icon:"🤖", tipo:"ML in-DW",              desc:"Treina modelos SageMaker AutoPilot diretamente de queries SQL no Redshift com <strong>CREATE MODEL</strong>. O modelo treinado fica disponível como função SQL para inference em batch dentro do Redshift." },
+  "AWS Glue (ETL)":            { icon:"🔄", tipo:"ETL / Serverless",      desc:"Serviço ETL serverless AWS baseado em Apache Spark. Crawler descobre schemas automaticamente, Glue Jobs transformam dados e o Glue Data Catalog centraliza metadados para Redshift, Athena e EMR." },
+  "Fivetran":                  { icon:"🔄", tipo:"Ingestão / ELT",        desc:"Ferramenta de ingestão gerenciada com 300+ conectores. Sincroniza dados de fontes SaaS e bancos no Redshift de forma incremental com CDC automático. Zero manutenção de pipelines: Fivetran gerencia schemas e API changes." },
+  "Amazon QuickSight":         { icon:"📊", tipo:"BI / Visualização",    desc:"Serviço BI serverless da AWS com ML insights automáticos (anomalia, previsão, narrativas em linguagem natural). Conecta nativamente ao Redshift com <strong>SPICE</strong> (cache in-memory) para dashboards rápidos." },
+  "Kinesis Data Firehose":     { icon:"🚒", tipo:"Streaming / Ingestão",  desc:"Serviço AWS que carrega streams em tempo real diretamente no Redshift, S3 ou Elasticsearch. Comprime, transforma (via Lambda) e converte formato automaticamente antes de carregar. Totalmente serverless." },
+  "Delta Lake":                { icon:"🏠", tipo:"Formato / Lakehouse",   desc:"Formato de armazenamento open-source com transações ACID sobre cloud storage (S3, ADLS, GCS). Adiciona versioning (Time Travel), schema enforcement e upserts (MERGE) a arquivos Parquet em data lakes." },
+  "MLflow":                    { icon:"🔬", tipo:"MLOps / Experiment Tracking", desc:"Plataforma open-source para ciclo de vida de ML: tracking de experimentos (parâmetros, métricas, artefatos), model registry com versionamento e staging/production, e deployment para serving." },
+  "Unity Catalog":             { icon:"📋", tipo:"Governança / Catálogo",  desc:"Metastore unificado do Databricks para governança de dados e AI: controle de acesso fino (row/column level), linhagem de dados automática, auditoria de acessos e compartilhamento seguro entre workspaces." },
+  "Power BI DirectLake":       { icon:"📊", tipo:"BI / Visualização",    desc:"Modo de conexão Power BI exclusivo para Delta Lake no OneLake/Fabric. Lê arquivos Parquet diretamente do storage sem importar nem fazer DirectQuery tradicional, combinando velocidade de Import com frescor de DirectQuery." },
+  "Hugging Face":              { icon:"🤗", tipo:"AI / Model Hub",        desc:"Hub de modelos open-source (LLMs, embeddings, diffusion). Databricks integra com Hugging Face para fine-tuning de modelos sobre dados no Delta Lake, com MLflow para tracking e Unity Catalog para governança dos modelos." },
+  "Redis Cluster":             { icon:"🔴", tipo:"Clustering",            desc:"Modo de cluster nativo do Redis com sharding automático em múltiplos nós. Dados são distribuídos em 16384 slots de hash entre os nós primários, com réplicas para failover automático sem ponto único de falha." },
+  "Session Storage":           { icon:"🔐", tipo:"Caso de Uso",           desc:"Armazenamento de sessões de usuário (JWT, tokens, dados de carrinho) com TTL automático. Redis é a escolha padrão: latência <1ms, expiração automática de chaves e estruturas Hash para objetos de sessão complexos." },
+  "Pub/Sub":                   { icon:"📨", tipo:"Mensageria",            desc:"Redis implementa pub/sub nativo: publishers enviam mensagens a canais, subscribers recebem em tempo real. Usado para notificações, chat em tempo real e comunicação entre microserviços. Redis Streams oferece persistência adicional." },
+  "Rate Limiting":             { icon:"🚦", tipo:"Caso de Uso",           desc:"Controla taxa de requisições por usuário/IP usando contadores Redis com TTL ou o algoritmo <strong>sliding window</strong> via sorted sets. Cada requisição incrementa um contador; quando excede o limite, retorna HTTP 429." },
+  "Kubernetes Sidecar":        { icon:"☸️", tipo:"Deploy / Infra",        desc:"Redis é comumente deployado como sidecar em pods Kubernetes ou via Helm chart (Bitnami Redis). O sidecar compartilha o namespace de rede do pod, permitindo acesso local ao cache com latência mínima." },
+  "Lua Scripts":               { icon:"💻", tipo:"Scripting / Atomicidade", desc:"Redis executa scripts Lua atomicamente: todo o script roda sem interrupção, garantindo operações compostas sem race conditions. Usado para lógica de rate limiting, distributed locks (Redlock) e transações customizadas." },
+  "WebSockets":                { icon:"🔌", tipo:"Real-time / Comunicação", desc:"Redis Pub/Sub ou Streams são usados como broker por trás de servidores WebSocket (Socket.IO, etc). Permite escalar horizontalmente: múltiplos servidores WS compartilham o mesmo broker Redis para broadcast cross-server." },
+  "RedisSearch (vector + full-text)": { icon:"🔍", tipo:"Search Engine",  desc:"Módulo Redis que adiciona índice invertido full-text e busca vetorial (kNN). Suporta queries híbridas: filtra por metadados e ranqueia por similaridade semântica. Elimina Elasticsearch para casos de uso simples de search." },
+  "RedisJSON":                 { icon:"📄", tipo:"Extensão / JSON",        desc:"Módulo Redis que adiciona tipo JSON nativo: armazena documentos JSON completos, acessa campos via JSONPath, atualiza campos individuais sem reescrever o documento inteiro. Combina performance Redis com flexibilidade de documento." },
+  "RedisTimeSeries":           { icon:"📈", tipo:"Extensão / Time-series", desc:"Módulo Redis para séries temporais: ingestão de alto throughput, downsampling automático, políticas de retenção e queries de range com agregações (avg, sum, min, max). Ideal para métricas de monitoramento em tempo real." },
+  "RedisAI":                   { icon:"🤖", tipo:"AI / Inferência",        desc:"Módulo Redis para inferência de modelos ML diretamente no servidor: carrega modelos TensorFlow, PyTorch ou ONNX e executa inferência nos dados já em memória. Elimina serialização/transporte de dados para inferência." },
+  "Celery (Python)":           { icon:"🌿", tipo:"Task Queue / Python",    desc:"Framework de filas de tarefas assíncronas para Python. Usa Redis como broker (e opcionalmente como result backend). Workers Celery consomem tarefas da fila Redis: envio de emails, processamento de imagens, relatórios." },
+  "BullMQ (Node.js)":          { icon:"🐮", tipo:"Task Queue / Node.js",  desc:"Biblioteca de filas robusta para Node.js sobre Redis. Suporta jobs com prioridade, retry com backoff exponencial, jobs agendados (cron), concorrência controlada e UI de monitoramento (Bull Board)." },
+  "Sidekiq (Ruby)":            { icon:"💎", tipo:"Task Queue / Ruby",      desc:"Processador de jobs em background para Ruby/Rails usando Redis como armazenamento. Altamente eficiente (multithreaded), com retry automático, agendamento de jobs e web UI de monitoramento integrada." },
+  "Spring Cache":              { icon:"☕", tipo:"Cache / Java",           desc:"Abstração de cache do Spring Framework com anotações (@Cacheable, @CacheEvict). Redis é o backend mais comum: <strong>@Cacheable</strong> armazena resultado do método no Redis; próximas chamadas retornam do cache sem executar o método." },
+  "AWS ElastiCache (Memcached)": { icon:"☁️", tipo:"Cloud Managed",        desc:"Memcached totalmente gerenciado na AWS com auto-scaling de nós, monitoramento CloudWatch e integração VPC. Elimina operação de cluster: AWS gerencia patches, backups de configuração e substituição de nós com falha." },
+  "PHP / libmemcached":        { icon:"🐘", tipo:"Client Library",         desc:"<strong>libmemcached</strong> é a biblioteca C cliente para Memcached, usada pela extensão PHP memcached. Suporta consistent hashing para distribuição de chaves, conexões persistentes e operações assíncronas." },
+  "Django Cache Framework":    { icon:"🐍", tipo:"Cache / Python",         desc:"Abstração de cache do Django com backend Memcached nativo. <strong>cache.get/set</strong> e o decorator <strong>@cache_page</strong> armazenam responses HTTP inteiras ou fragmentos de dados no Memcached automaticamente." },
+  "Twemproxy (proxy)":         { icon:"🔀", tipo:"Proxy / Sharding",       desc:"Proxy de alta performance para Memcached e Redis (desenvolvido pelo Twitter). Faz sharding de chaves entre múltiplos servidores de cache de forma transparente para a aplicação, sem suporte nativo a cluster no servidor." },
+  "spymemcached (Java)":       { icon:"☕", tipo:"Client Library / Java",   desc:"Cliente Java assíncrono para Memcached de alta performance. Suporta operações bulk (getAll), hashing consistente e reconexão automática. Base de clientes Java mais modernos como <strong>Folsom</strong> do Spotify." },
+  "Redis API Compatible":      { icon:"🔴", tipo:"Compatibilidade",        desc:"DragonflyDB implementa os mesmos comandos e protocolos do Redis: RESP2/RESP3, todos os tipos de dados (String, Hash, List, Set, ZSet, Stream) e comandos Pub/Sub. Clientes Redis existentes funcionam sem modificação." },
+  "Memcached API Compatible":  { icon:"🔧", tipo:"Compatibilidade",        desc:"DragonflyDB também suporta o protocolo text/binary do Memcached. Aplicações que usam libmemcached ou clientes Memcached podem migrar para DragonflyDB sem mudar nenhuma linha de código de cliente." },
+  "StackExchange.Redis":        { icon:"🔷", tipo:"Client Library / .NET",  desc:"Biblioteca .NET cliente Redis de alta performance desenvolvida pelo Stack Overflow. Suporta multiplexing (múltiplas requisições por conexão), cluster, Sentinel e Lua scripting. Funciona com DragonflyDB sem modificação." },
+  "ioredis":                   { icon:"🟨", tipo:"Client Library / Node.js", desc:"Cliente Redis completo para Node.js com suporte a cluster, Sentinel, pipeline, Lua scripts e tipos especiais. Uma das bibliotecas mais usadas em aplicações Node.js/TypeScript. Compatível com DragonflyDB." },
+  "Cypher (Neo4j)":            { icon:"💻", tipo:"Linguagem de Query",     desc:"Linguagem de query declarativa para grafos com sintaxe intuitiva: <strong>MATCH (a)-[:CONHECE]->(b)</strong>. Descreve padrões de grafo visualmente no código. Mais expressivo que SQL para queries de relacionamentos profundos." },
+  "Gremlin (TinkerPop)":       { icon:"👾", tipo:"Linguagem de Query",     desc:"Linguagem de traversal de grafos da Apache TinkerPop, compatível com Neo4j, CosmosDB, JanusGraph e outros. Estilo funcional/imperativo: <strong>g.V().has('nome','Alice').out('conhece').values('nome')</strong>." },
+  "SPARQL (RDF)":              { icon:"💻", tipo:"Linguagem de Query",     desc:"Linguagem de query para grafos RDF (Resource Description Framework) usado em Knowledge Graphs semânticos e Linked Data. Padrão W3C para consultar triplas sujeito-predicado-objeto em bases de conhecimento." },
+  "LangChain KG":              { icon:"🤖", tipo:"AI / LLM Framework",    desc:"Integração LangChain com Knowledge Graphs (Neo4j, RDF): usa o grafo como fonte de contexto estruturado para RAG. LLMs geram queries Cypher/SPARQL a partir de linguagem natural e o resultado enriquece o contexto do modelo." },
+  "Spark GraphX":              { icon:"⚡", tipo:"Processamento de Grafos", desc:"Biblioteca Apache Spark para processamento distribuído de grafos em larga escala. Algoritmos: PageRank, Connected Components, Triangle Count, Shortest Paths. Processa grafos com bilhões de vértices e arestas." },
+  "py2neo":                    { icon:"🐍", tipo:"Client Library / Python",  desc:"Driver Python para Neo4j com API orientada a objetos. Permite criar nós, relacionamentos e rodar queries Cypher via Python. Suporta OGM (Object-Graph Mapper) para mapear classes Python a entidades do grafo." },
+  "GDS (Graph Data Science)":  { icon:"📊", tipo:"ML em Grafos",           desc:"Biblioteca Neo4j para ML e análise avançada em grafos: <strong>PageRank</strong>, <strong>Community Detection</strong> (Louvain), <strong>Node2Vec</strong> (embeddings de grafo), <strong>Link Prediction</strong> e similarity algorithms." },
+  "Bloom (visualização)":      { icon:"🌸", tipo:"Visualização de Grafos",  desc:"Ferramenta de visualização interativa de grafos do Neo4j. Usuários de negócios exploram o grafo visualmente sem escrever Cypher: pesquisa por nome, expansão de relacionamentos e destaque de padrões suspeitos." },
+  "neo4j-streams (Kafka)":     { icon:"📨", tipo:"Streaming / CDC",        desc:"Plugin Neo4j que publica mudanças no grafo (nós/relacionamentos criados/atualizados/deletados) em tópicos Kafka, e consome mensagens Kafka para criar/atualizar o grafo. Integração bidirecional Neo4j↔Kafka." },
+  "LangChain Neo4j":           { icon:"🤖", tipo:"AI / LLM Framework",    desc:"Integração oficial LangChain com Neo4j: <strong>GraphCypherQAChain</strong> converte perguntas em linguagem natural para Cypher, executa no Neo4j e usa o resultado como contexto para o LLM responder." },
+  "Python driver (py2neo)":    { icon:"🐍", tipo:"Client Library",         desc:"Driver oficial Python do Neo4j (<strong>neo4j</strong> package) com suporte a sessões, transações explícitas, async e conexão a clusters. <strong>py2neo</strong> adiciona OGM e API mais Pythonica sobre o driver oficial." },
+  "AuraDB (cloud)":            { icon:"☁️", tipo:"Cloud Managed",          desc:"Neo4j totalmente gerenciado na cloud (AWS, GCP, Azure). Sem operação de cluster: provisionamento em minutos, backups automáticos, escalabilidade e monitoramento integrado. Disponível em tiers Free, Professional e Enterprise." },
+  "Gremlin API (Grafos)":      { icon:"👾", tipo:"API / Grafos",           desc:"Cosmos DB expõe uma API Gremlin-compatível para modelagem e consulta de grafos. Aplicações que usam a API TinkerPop/Gremlin podem migrar para Cosmos DB como backend distribuído globalmente." },
+  "MongoDB API (Documentos)":  { icon:"📄", tipo:"API / Documentos",       desc:"Cosmos DB expõe uma API compatível com o protocolo wire do MongoDB. Drivers MongoDB existentes (Mongoose, PyMongo, Motor) funcionam sem modificação, com Cosmos DB como backend distribuído globalmente." },
+  "Synapse Link (Analytics)":  { icon:"🔷", tipo:"HTAP / Analytics",       desc:"Integração Cosmos DB ↔ Synapse Analytics que replica dados automaticamente para uma coluna store analítica no Synapse, sem impactar o throughput OLTP. Permite queries analíticas complexas sobre dados operacionais." },
+  "Change Feed":               { icon:"📡", tipo:"CDC / Streaming",        desc:"Feature Cosmos DB que expõe um log imutável de todas as inserções e updates em ordem de modificação. Usado como trigger para Azure Functions, processamento com Spark e sincronização com outros sistemas." },
+  "Azure Functions":           { icon:"⚡", tipo:"Serverless / Functions",  desc:"Funções serverless Azure disparadas pelo Change Feed do Cosmos DB. Cada documento inserido/atualizado aciona automaticamente a função: processar, transformar, notificar ou sincronizar com outros sistemas." },
+  "Azure Data Factory":        { icon:"🔄", tipo:"ETL / Orquestração",     desc:"Serviço ETL/ELT gerenciado Azure com 90+ conectores. Move e transforma dados entre Cosmos DB, SQL Server, Blob Storage, Synapse e centenas de fontes. Pipeline visual sem código para integração de dados enterprise." },
+  "GSQL (linguagem nativa)":   { icon:"💻", tipo:"Linguagem de Query",     desc:"Linguagem de query Turing-completa do TigerGraph, similar a SQL mas projetada para grafos. Suporta acumuladores (variáveis de estado durante traversal), loops e expressões complexas. Extremamente eficiente para multi-hop queries." },
+  "Graph ML / GNN":            { icon:"🧠", tipo:"ML em Grafos",           desc:"TigerGraph suporta <strong>Graph Neural Networks</strong> nativamente via integração com PyTorch Geometric e DGL. Features extraídas do grafo (grau, centralidade, embeddings) alimentam modelos GNN para classificação e link prediction." },
+  "pyTigerGraph (Python)":     { icon:"🐍", tipo:"Client Library / Python", desc:"SDK Python oficial do TigerGraph. Instala e gerencia schemas, carrega dados, executa queries GSQL e acessa resultados como DataFrames Pandas. Facilita integração do TigerGraph em pipelines Python/ML." },
+  "REST API":                  { icon:"🔌", tipo:"API / HTTP",             desc:"TigerGraph expõe endpoints REST para instalar queries, executar operações CRUD em vértices/arestas e rodar queries GSQL. Permite integração com qualquer linguagem ou ferramenta via HTTP/JSON padrão." },
+  "TigerGraph Cloud":          { icon:"☁️", tipo:"Cloud Managed",          desc:"TigerGraph totalmente gerenciado na cloud (AWS, GCP, Azure). Provisionamento em minutos, backups automáticos, monitoramento integrado e escalabilidade sem operação manual de cluster." },
+  "Inverted Index":            { icon:"🔍", tipo:"Estrutura de Dados",     desc:"Estrutura central dos search engines: mapeia cada termo único a uma lista de documentos que o contêm (posting list). Permite encontrar documentos com uma palavra em O(1), mesmo com bilhões de documentos." },
+  "BM25":                      { icon:"📐", tipo:"Algoritmo de Relevância", desc:"<strong>Best Match 25</strong>: algoritmo de ranking padrão em Elasticsearch/Solr. Considera frequência do termo no documento (TF), raridade do termo no corpus (IDF) e normalização por tamanho do documento." },
+  "Vector Search":             { icon:"🧬", tipo:"AI / Busca Semântica",   desc:"Busca por proximidade de embeddings vetoriais. Elasticsearch/OpenSearch usam índice HNSW (Approximate Nearest Neighbor) para encontrar os k vetores mais próximos com latência de milissegundos sobre milhões de documentos." },
+  "Kibana (visualização)":     { icon:"📊", tipo:"BI / Observabilidade",   desc:"Interface web do Elasticsearch para visualização, exploração e monitoramento. Dashboards, visualizações de log, mapas de calor, alertas e APM integrado. Padrão para observabilidade com a stack ELK." },
+  "Logstash (ingestão)":       { icon:"🔄", tipo:"Ingestão / ETL",         desc:"Pipeline de ingestão da stack ELK: coleta dados de fontes (arquivos, Kafka, bancos), aplica filtros e transformações (grok, mutate, geoip) e envia para Elasticsearch. Configurado via DSL declarativo." },
+  "Filebeat / Metricbeat":     { icon:"📦", tipo:"Agente de Coleta",       desc:"Agentes leves (Beats) que rodam nos servidores: <strong>Filebeat</strong> coleta logs de arquivos; <strong>Metricbeat</strong> coleta métricas de sistema e serviços. Enviam para Elasticsearch diretamente ou via Logstash." },
+  "APM (traces)":              { icon:"🔬", tipo:"Observabilidade / Tracing", desc:"<strong>Elastic APM</strong> coleta distributed traces, transaction spans e erros de aplicações (Node.js, Python, Java, .NET). Correlaciona traces com logs no Kibana para diagnóstico de latência e root cause analysis." },
+  "Watcher (alertas)":         { icon:"🔔", tipo:"Alertas",               desc:"Sistema de alertas do Elasticsearch: define watches que executam queries periódicas e disparam ações (email, Slack, PagerDuty, webhook) quando condições são atendidas. Usado para alertas de anomalia e SLA breach." },
+  "Elastic Security":          { icon:"🛡️", tipo:"SIEM / Segurança",       desc:"Suite SIEM do Elastic: coleta logs de segurança (firewall, EDR, cloud), detecta ameaças com regras pré-definidas e ML, e correlaciona eventos para investigação de incidentes. Integra com Elastic Agent para coleta unificada." },
+  "ELK Stack":                 { icon:"🔍", tipo:"Stack de Observabilidade", desc:"<strong>Elasticsearch + Logstash + Kibana</strong>: stack de observabilidade mais usada do mundo. Elasticsearch armazena e indexa, Logstash ingere e transforma, Kibana visualiza. Hoje expandida com Beats e Elastic Agent." },
+  "kNN Vector Search":         { icon:"🧬", tipo:"AI / Busca Semântica",   desc:"Elasticsearch implementa busca kNN com índice HNSW: indexa embeddings de texto/imagem e encontra os k vizinhos mais próximos por distância cosine ou dot product. Permite busca semântica e RAG sobre documentos indexados." },
+  "k-NN Search":               { icon:"🧬", tipo:"AI / Busca Semântica",   desc:"OpenSearch implementa busca k-NN com índices HNSW (nmslib, faiss) para diferentes trade-offs de velocidade vs qualidade. Suporta busca híbrida: combina relevância BM25 lexical com similaridade vetorial semântica." },
+  "ML Commons (modelos nativos)": { icon:"🤖", tipo:"ML in-Search",        desc:"Plugin OpenSearch que permite carregar e executar modelos de embedding diretamente no cluster: <strong>sentence-transformers</strong>, modelos Hugging Face e modelos customizados. Embedding e indexação vetorial sem infraestrutura externa." },
+  "Kinesis Firehose":          { icon:"🚒", tipo:"Streaming / Ingestão",   desc:"Serviço AWS de ingestão de streaming totalmente gerenciado. Entrega dados ao OpenSearch (e S3, Redshift) com buffer configurável, compressão e transformação via Lambda. Latência de segundos, zero código de infraestrutura." },
+  "Fluent Bit":                { icon:"🐦", tipo:"Agente de Coleta",       desc:"Agente de coleta de logs ultra-leve (C, <1MB RAM) para Kubernetes e containers. Coleta logs de stdout/stderr dos pods, enriquece com metadados Kubernetes e encaminha para Elasticsearch/OpenSearch ou Kafka." },
+  "OpenSearch Dashboards":     { icon:"📊", tipo:"Visualização",           desc:"Fork do Kibana mantido pela comunidade AWS. Interface web completa para exploração de índices, dashboards de observabilidade, alertas e anomaly detection. API compatível com Kibana para migração transparente." },
+  "AWS SageMaker":             { icon:"🤖", tipo:"ML Platform",            desc:"Plataforma MLOps da AWS integrada ao OpenSearch ML Commons. Treina modelos de embedding no SageMaker e os deploy diretamente no cluster OpenSearch para inference na hora da indexação e busca." },
+  "SolrCloud (distribuído)":   { icon:"☁️", tipo:"Clustering",            desc:"Modo de operação distribuída do Solr usando <strong>Apache ZooKeeper</strong> para coordenação. Distribui coleções em shards entre nós, com réplicas para disponibilidade. Roteamento automático de queries e rebalanceamento de shards." },
+  "Lucene (motor de índice)":  { icon:"⚙️", tipo:"Motor de Busca",        desc:"Biblioteca Java de indexação e busca de baixo nível, base tanto do Solr quanto do Elasticsearch. Implementa índice invertido, scoring BM25, análise de texto (tokenização, stemming, filtros) e busca fuzzy/wildcard." },
+  "DataImportHandler (SQL → Solr)": { icon:"🔄", tipo:"Ingestão / ETL",   desc:"Módulo Solr para importação de dados de bancos relacionais via JDBC. Configura queries SQL para importação completa e incremental (full-import + delta-import), sincronizando dados do banco para o índice Solr automaticamente." },
+  "Apache Tika (parsing)":     { icon:"📄", tipo:"Extração de Conteúdo",  desc:"Biblioteca Apache para extração de texto e metadados de 1000+ formatos de arquivo: PDF, Word, Excel, PowerPoint, imagens (OCR via Tesseract), áudio e vídeo. Integrada ao Solr para indexar documentos ricos automaticamente." },
+  "Spark-Solr Connector":      { icon:"⚡", tipo:"Processamento Distribuído", desc:"Conector Apache Spark para ler/escrever dados no Solr como DataFrames. Permite processamento distribuído de grandes volumes de dados indexados no Solr com PySpark, aproveitando pushdown de queries para Solr." },
+  "Hadoop":                    { icon:"🐘", tipo:"Big Data / HDFS",        desc:"Ecossistema de processamento distribuído: <strong>HDFS</strong> (storage), <strong>MapReduce</strong> (processamento) e <strong>YARN</strong> (resource management). Solr integra com HDFS para armazenar índices diretamente no sistema de arquivos distribuído." },
+  "Nutch (web crawler)":       { icon:"🕷️", tipo:"Web Crawling",           desc:"Web crawler distribuído Apache que integra nativamente com Solr. Rastreia e indexa páginas web automaticamente, extrai texto via Tika e popula índices Solr para mecanismos de busca empresariais e portais de conteúdo." },
+  "ETL/ELT":                   { icon:"🔄", tipo:"Padrão de Integração",  desc:"<strong>ETL</strong> (Extract-Transform-Load): transforma dados antes de carregar. <strong>ELT</strong> (Extract-Load-Transform): carrega dados brutos no destino e transforma com o poder do warehouse (dbt + Snowflake/BigQuery). ELT é o padrão moderno." },
+  "Streaming":                 { icon:"📨", tipo:"Padrão de Integração",  desc:"Processamento de dados em tempo real conforme chegam, sem esperar batches. Tecnologias: <strong>Apache Kafka</strong> (mensageria), <strong>Apache Flink</strong> (processamento stateful), <strong>Kinesis</strong> (AWS). Latência de milissegundos a segundos." },
+  "BI & Analytics":            { icon:"📊", tipo:"Visualização / Análise", desc:"Ferramentas para transformar dados em insights visuais: <strong>Power BI</strong>, <strong>Tableau</strong>, <strong>Looker</strong>, <strong>Metabase</strong>. Conectam ao warehouse via JDBC/ODBC ou APIs nativas. Suportam dashboards, relatórios e análise ad-hoc." },
+  "AI / ML":                   { icon:"🤖", tipo:"Inteligência Artificial", desc:"Integração de bancos de dados com IA: vector search para RAG, feature stores para ML, ML in-database (BigQuery ML, Redshift ML, Snowflake Cortex). Dados de qualidade no banco são o fundamento de qualquer sistema de IA." },
+  "Observabilidade":           { icon:"🔬", tipo:"Operações / DevOps",    desc:"Conjunto de logs, métricas e traces que permitem entender o estado interno de sistemas. Bancos são fontes (logs de query, métricas de performance) e destinos (Elasticsearch para logs, TimescaleDB para métricas) de dados de observabilidade." },
+  "APIs":                      { icon:"🔌", tipo:"Integração / Exposição", desc:"Interfaces que expõem dados dos bancos para aplicações: <strong>REST</strong> (CRUD sobre HTTP), <strong>GraphQL</strong> (queries flexíveis, AppSync), <strong>gRPC</strong> (alta performance). ORMs e drivers traduzem chamadas de aplicação para queries nativas do banco." },
+  "Apache Iceberg / Delta Lake": { icon:"🏠", tipo:"Formato / Lakehouse",  desc:"Formatos de tabela open-source que adicionam ACID, time travel, schema evolution e partition pruning a arquivos Parquet no data lake. <strong>Iceberg</strong> (Snowflake, Spark, Trino); <strong>Delta Lake</strong> (Databricks, Spark)." },
+};
+
+let activeNode = null;
+let activeTag = null;
+let currentCatColor = '#888';
+let currentCatBg = 'rgba(136,136,136,0.1)';
+
+function showTool(tagName, el) {
+  const wrap = document.getElementById('tool-card-wrap');
+  // toggle off
+  if (activeTag === tagName) {
+    wrap.innerHTML = '';
+    el.classList.remove('tag-active');
+    activeTag = null;
+    return;
+  }
+  // deactivate previous
+  document.querySelectorAll('.tag.tag-active').forEach(t => t.classList.remove('tag-active'));
+  activeTag = tagName;
+  el.classList.add('tag-active');
+  el.style.setProperty('--tag-color', currentCatColor);
+  el.style.setProperty('--tag-bg', currentCatBg);
+
+  const tool = TOOLS[tagName];
+  if (!tool) {
+    wrap.innerHTML = `<div class="tool-card" style="--tag-color:${currentCatColor}">
+      <div class="tool-card-header">
+        <span class="tool-card-icon">🔧</span>
+        <span class="tool-card-name">${tagName}</span>
+      </div>
+      <div class="tool-card-desc">Ferramenta de integração do ecossistema de dados.</div>
+      <button class="tool-card-close" onclick="closeTool()">✕</button>
+    </div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="tool-card" style="--tag-color:${currentCatColor}">
+    <div class="tool-card-header">
+      <span class="tool-card-icon">${tool.icon}</span>
+      <span class="tool-card-name">${tagName}</span>
+      <span class="tool-card-type" style="background:${currentCatBg};color:${currentCatColor};border:1px solid ${currentCatColor}44">${tool.tipo}</span>
+    </div>
+    <div class="tool-card-desc">${tool.desc}</div>
+    <button class="tool-card-close" onclick="closeTool()">✕</button>
+  </div>`;
+}
+
+function closeTool() {
+  document.getElementById('tool-card-wrap').innerHTML = '';
+  document.querySelectorAll('.tag.tag-active').forEach(t => t.classList.remove('tag-active'));
+  activeTag = null;
+}
+
+function show(key) {
+  const d = DATA[key];
+  if (!d) return;
+
+  // Reset tool card when switching node
+  closeTool();
+
+  // Store current category colors for tag cards
+  currentCatColor = d.catColor;
+  currentCatBg = d.catBg;
+
+  // Update active node highlight
+  if (activeNode) {
+    document.getElementById('node-' + activeNode)?.classList.remove('active');
+  }
+  activeNode = key;
+  document.getElementById('node-' + key)?.classList.add('active');
+
+  // Hide empty, show content
+  document.getElementById('panel-empty').style.display = 'none';
+  const content = document.getElementById('panel-content');
+  content.classList.add('visible');
+
+  // Badge
+  const badge = document.getElementById('panel-badge');
+  badge.textContent = d.cat;
+  badge.style.background = d.catBg;
+  badge.style.color = d.catColor;
+  badge.style.border = '1px solid ' + d.catColor + '33';
+
+  // Title
+  document.getElementById('panel-title').textContent = d.title;
+
+  // Description
+  document.getElementById('panel-desc').innerHTML = d.desc;
+
+  // Tags — clicáveis com cor da categoria
+  const tagsWrap = document.getElementById('panel-tags');
+  tagsWrap.innerHTML = '';
+  d.tags.forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = t;
+    span.title = 'Clique para ver detalhes';
+    span.style.setProperty('--tag-color', d.catColor);
+    span.style.setProperty('--tag-bg', d.catBg);
+    span.onclick = () => showTool(t, span);
+    tagsWrap.appendChild(span);
+  });
+
+  // Use cases
+  const ucWrap = document.getElementById('panel-usecases');
+  ucWrap.innerHTML = '';
+  d.usecases.forEach(uc => {
+    const div = document.createElement('div');
+    div.className = 'use-case';
+    div.innerHTML = `<span style="font-size:16px;line-height:1">${uc.icon}</span><span>${uc.text}</span>`;
+    ucWrap.appendChild(div);
+  });
+
+  // Footer
+  document.getElementById('panel-footer-key')?.remove();
+}
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+document.querySelectorAll('.node-leaf, .node-cat').forEach(el => {
+  el.addEventListener('mouseenter', (e) => {
+    const key = el.id.replace('node-', '');
+    const d = DATA[key];
+    if (d) {
+      tooltip.textContent = 'Ver detalhes: ' + d.title;
+      tooltip.classList.add('show');
+    }
+  });
+  el.addEventListener('mousemove', (e) => {
+    tooltip.style.left = (e.clientX + 12) + 'px';
+    tooltip.style.top = (e.clientY - 28) + 'px';
+  });
+  el.addEventListener('mouseleave', () => {
+    tooltip.classList.remove('show');
+  });
+});
+</script>
+</body>
+</html>
